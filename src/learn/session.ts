@@ -15,7 +15,7 @@ const state = (p: Progress, id: string) => p[id] ?? newCard();
 const between = (min: number, max: number, rnd: () => number) => min + Math.floor(rnd() * (max - min + 1));
 
 /** Due reviews, then cards on the ladder (lowest step first), then new cards of the open chunks (spec §5.4). */
-export function startSession(p: Progress, today: number, openAll: boolean, startedAt = Date.now()): Session {
+export function startSession(p: Progress, today: number, openAll: boolean, startedAt = Date.now(), size: number = CONFIG.sessionCards): Session {
   const open = openChunks(p, openAll);
   const due = CARDS.filter((c) => isDue(state(p, c.id), today)).sort((a, b) => state(p, a.id).due - state(p, b.id).due);
   const ladder = CARDS.filter((c) => c.chunk <= open && state(p, c.id).seen && !isMastered(state(p, c.id)))
@@ -26,7 +26,7 @@ export function startSession(p: Progress, today: number, openAll: boolean, start
     // everything open is mastered and nothing is due: review the soonest ones early
     queue = CARDS.filter((c) => isMastered(state(p, c.id))).sort((a, b) => state(p, a.id).due - state(p, b.id).due).map((c) => c.id);
   }
-  return { queue: queue.slice(0, CONFIG.sessionCards), done: 0, startedAt, shown: {} };
+  return { queue: queue.slice(0, size), done: 0, startedAt, shown: {} };
 }
 
 /** The next card, counted as shown. */
