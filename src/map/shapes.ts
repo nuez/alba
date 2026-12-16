@@ -1,7 +1,7 @@
 import data from './shapes.json';
 
 /** One projected map shape (scripts/build-map.mjs). bbox = [x0, y0, x1, y1] in VIEWBOX units. */
-export interface Shape { d: string; bbox: [number, number, number, number]; cx: number; cy: number; small: boolean }
+export interface Shape { d: string; bbox: [number, number, number, number]; cx: number; cy: number; small: boolean; region?: string | null }
 
 /** [x, y, width, height]: the whole of Spain, Canarias in an inset at the bottom left. */
 export const VIEWBOX = data.viewBox as [number, number, number, number];
