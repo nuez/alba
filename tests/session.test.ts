@@ -5,44 +5,38 @@ import { CARDS } from '../src/data/spain';
 
 const fresh = (): Progress => Object.fromEntries(CARDS.map((c) => [c.id, newCard()]));
 const set = (p: Progress, ids: string[], s: Partial<CardState>) => { for (const id of ids) p[id] = { ...newCard(), seen: true, ...s }; };
-const chunk = (...n: number[]) => CARDS.filter((c) => n.includes(c.chunk)).map((c) => c.id);
 const zero = () => 0;
 
 describe('startSession', () => {
-  it('starts a new player on the 7 single-province comunidades', () => {
-    expect(startSession(fresh(), 100, false).queue.sort()).toEqual(['p-07', 'p-26', 'p-28', 'p-30', 'p-31', 'p-33', 'p-39']);
+  it('starts a new player on Canarias: the comunidad card first, then its provinces', () => {
+    expect(startSession(fresh(), 100).queue.slice(0, 4)).toEqual(['c-canarias', 'p-38', 'p-35', 'p-33']);
   });
-  it('puts due reviews first, then cards on the ladder, lowest step first', () => {
-    const p = fresh();
-    set(p, chunk(1), { step: 5 });
-    set(p, ['p-28'], { step: 6, box: 1, due: 99, everMastered: true });
-    set(p, ['p-33'], { step: 3 });
-    const q = startSession(p, 100, false).queue;
-    expect(q[0]).toBe('p-28');
-    expect(q[1]).toBe('p-33');
+  it('goes through the deck one comunidad at a time, big and single-province ones interleaved', () => {
+    const q = startSession(fresh(), 100, 0, 999).queue;
+    const firstOf = (com: string) => q.findIndex((id) => CARDS.find((c) => c.id === id)!.comunidad === com);
+    const order = ['canarias', 'asturias', 'extremadura', 'cantabria', 'aragon', 'rioja', 'paisvasco', 'navarra', 'valenciana',
+      'madrid', 'cataluna', 'murcia', 'galicia', 'baleares', 'clm', 'ceuta', 'andalucia', 'melilla', 'cyl'];
+    expect(order.map(firstOf)).toEqual([...order.map(firstOf)].sort((a, b) => a - b));
+    expect(q).toHaveLength(CARDS.length);
   });
-  it('opens the next chunk when everything open is mastered and nothing is due', () => {
+  it('puts due reviews first, soonest first, and leaves out known cards that are not due', () => {
     const p = fresh();
-    set(p, chunk(1, 2), { step: 6, box: 2, due: 200, everMastered: true });
-    expect(startSession(p, 100, false).queue.sort()).toEqual(['c-canarias', 'c-extremadura', 'p-06', 'p-10', 'p-35', 'p-38']);
+    set(p, ['p-28'], { box: 1, due: 99, everMastered: true });
+    set(p, ['p-23'], { box: 1, due: 98, everMastered: true });
+    set(p, ['p-38'], { box: 2, due: 200, everMastered: true });
+    const q = startSession(p, 100).queue;
+    expect(q.slice(0, 3)).toEqual(['p-23', 'p-28', 'c-canarias']);
+    expect(q).not.toContain('p-38');
   });
-  it('brings a comunidad card after its provinces', () => {
+  it('serves the soonest reviews early when every card is known', () => {
     const p = fresh();
-    set(p, chunk(1, 2, 3, 4), { step: 6, box: 2, due: 200, everMastered: true });
-    const q = startSession(p, 100, true).queue;
-    expect(q.indexOf('p-32')).toBeGreaterThanOrEqual(0);
-    expect(q.indexOf('c-galicia')).toBeGreaterThan(q.indexOf('p-32'));
-  });
-  it('serves the soonest reviews early when every card is mastered', () => {
-    const p = fresh();
-    set(p, CARDS.map((c) => c.id), { step: 6, box: 3, due: 300, everMastered: true });
+    set(p, CARDS.map((c) => c.id), { box: 3, due: 300, everMastered: true });
     p['p-23'] = { ...p['p-23'], due: 150 };
-    const q = startSession(p, 100, false).queue;
-    expect(q.length).toBeGreaterThan(0);
+    const q = startSession(p, 100).queue;
     expect(q[0]).toBe('p-23');
   });
   it('stops at the session size', () => {
-    expect(startSession(fresh(), 100, true).queue).toHaveLength(30);
+    expect(startSession(fresh(), 100, 0, 40).queue).toHaveLength(40);
   });
 });
 
@@ -59,22 +53,23 @@ describe('requeue and again', () => {
     requeue(s, 'x', zero);
     expect(s.queue).toEqual(['a', 'x']);
   });
-  it('lets a right card on the ladder come back later, up to 3 times a session', () => {
+  it('lets a card she knew once come back later, up to 4 times a session', () => {
     const s = { queue: Array.from({ length: 10 }, (_, i) => `q${i}`), done: 0, startedAt: 0, shown: { x: 1 } as Record<string, number> };
     again(s, 'x', zero);
     expect(s.queue.indexOf('x')).toBe(5);
     s.queue = s.queue.filter((q) => q !== 'x');
-    s.shown.x = 3;
+    s.shown.x = 4;
     again(s, 'x', zero);
     expect(s.queue).not.toContain('x');
   });
 });
 
 describe('listRoundsReady', () => {
-  it('lists a comunidad once all its provinces reach Pistas', () => {
+  it('lists a comunidad once she has known each of its provinces at least once', () => {
     const p = fresh();
-    set(p, ['p-10', 'p-06'], { step: 3 });
-    set(p, ['p-22', 'p-50'], { step: 4 });
+    set(p, ['p-10'], { step: 1 });
+    set(p, ['p-06'], { box: 0, due: 200, everMastered: true });
+    set(p, ['p-22', 'p-50'], { step: 1 });
     expect(listRoundsReady(p)).toEqual(['extremadura']);
   });
 });

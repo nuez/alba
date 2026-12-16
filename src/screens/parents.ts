@@ -1,7 +1,7 @@
 import { h } from '../ui/dom';
 import { COMUNIDADES, CARDS } from '../data/spain';
-import { STEP_NAMES, newCard, isMastered, type Step } from '../learn/progress';
-import { openChunks } from '../learn/progress';
+import { newCard, isMastered } from '../learn/progress';
+import { DECK_ORDER } from '../learn/session';
 import { CONFIG } from '../config';
 import { defaultState } from '../state/store';
 import type { Screen } from '../app';
@@ -15,23 +15,23 @@ export const parentsScreen: Screen = (root, app) => {
     input.addEventListener('change', () => app.update(() => set(input.checked)));
     return h('label', { class: 'switch' }, input, h('span', {}, label));
   };
-  const sizes = [15, 20, 30, 40];
+  const sizes = [20, 30, 40, 60];
   const sizeSel = h('select', {}, ...sizes.map((n) => h('option', { value: n, selected: s.settings.sessionCards === n }, `${n} tarjetas`))) as HTMLSelectElement;
   sizeSel.addEventListener('change', () => app.update((st) => { st.settings.sessionCards = Number(sizeSel.value); }));
 
-  const open = openChunks(s.progress, s.settings.openAll);
   const cardRow = (id: string, name: string) => {
     const c = s.progress[id] ?? newCard();
     const sel = h('select', { class: 'step-sel' },
-      h('option', { value: '-1', selected: !c.seen }, 'Nueva'),
-      ...([0, 1, 2, 3, 4, 5, 6] as Step[]).map((k) => h('option', { value: k, selected: c.seen && !isMastered(c) && c.step === k }, STEP_NAMES[k])),
-      h('option', { value: 'm', selected: isMastered(c) }, isMastered(c) ? `Dominada (caja ${c.box + 1})` : 'Dominada'),
+      h('option', { value: 'new', selected: !isMastered(c) && c.step === 0 }, 'Nueva'),
+      h('option', { value: 'once', selected: !isMastered(c) && c.step >= 1 }, 'Una vez'),
+      h('option', { value: 'known', selected: isMastered(c) }, isMastered(c) ? `Sabida (caja ${c.box + 1})` : 'Sabida'),
     ) as HTMLSelectElement;
     sel.addEventListener('change', () => app.update((st) => {
       const v = sel.value;
-      if (v === '-1') st.progress[id] = newCard();
-      else if (v === 'm') st.progress[id] = { step: 6, box: 0, due: 0, everMastered: true, seen: true };
-      else st.progress[id] = { ...newCard(), step: Number(v) as Step, seen: true, everMastered: st.progress[id]?.everMastered ?? false };
+      const painted = st.progress[id]?.everMastered ?? false;
+      if (v === 'new') st.progress[id] = { ...newCard(), everMastered: painted };
+      else if (v === 'once') st.progress[id] = { ...newCard(), step: 1, seen: true, everMastered: painted };
+      else st.progress[id] = { step: 2, box: 0, due: 0, everMastered: true, seen: true };
     }));
     return h('tr', {}, h('td', {}, name), h('td', {}, sel));
   };
@@ -49,15 +49,14 @@ export const parentsScreen: Screen = (root, app) => {
       h('h2', {}, 'Ajustes'),
       switchRow('Exigir tildes (una tilde que falta cuenta como fallo)', () => s.settings.requireAccents, (v) => { s.settings.requireAccents = v; }),
       switchRow('Voz', () => s.settings.voice, (v) => { s.settings.voice = v; }),
-      switchRow('Abrir todas las comunidades a la vez', () => s.settings.openAll, (v) => { s.settings.openAll = v; }),
       h('label', { class: 'switch' }, h('span', {}, 'Sesión: '), sizeSel, h('span', {}, ` o ${s.settings.sessionMinutes} minutos`)),
-      h('p', { class: 'note' }, `Racha: ${s.streak} días · Récord del reto: ${s.retoBest} · Abiertas: grupos 1 a ${open} de 8`),
+      h('p', { class: 'note' }, `Racha: ${s.streak} días · Récord del reto: ${s.retoBest}`),
     ),
     h('section', {},
       h('h2', {}, 'Progreso'),
-      h('p', { class: 'note' }, `Pasos: ${Object.values(STEP_NAMES).join(' → ')} → Dominada. Una dominada vuelve a repaso tras ${CONFIG.leitnerDays.join(', ')} días.`),
-      ...COMUNIDADES.slice().sort((a, b) => a.chunk - b.chunk).map((com) => h('details', {},
-        h('summary', {}, `${com.name} (grupo ${com.chunk})`),
+      h('p', { class: 'note' }, `Tarjetas: se sabe una cuando dice «Me la sabía» ${CONFIG.knownInARow} veces seguidas. Una sabida vuelve a repaso tras ${CONFIG.leitnerDays.join(', ')} días.`),
+      ...DECK_ORDER.map((id) => COMUNIDADES.find((c) => c.id === id)!).map((com) => h('details', {},
+        h('summary', {}, com.name),
         h('table', {}, ...CARDS.filter((c) => c.comunidad === com.id).map((c) => cardRow(c.id, c.kind === 'comunidad' ? `${c.name} (comunidad)` : c.name))),
       )),
     ),

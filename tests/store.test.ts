@@ -37,7 +37,7 @@ describe('store', () => {
     const s = load(st);
     expect(s.settings.voice).toBe(false);
     expect(s.settings.requireAccents).toBe(false);
-    expect(s.settings.sessionCards).toBe(30);
+    expect(s.settings.sessionCards).toBe(40);
   });
   it('drops unknown cards, adds missing ones and resets broken ones', () => {
     const st = mem();

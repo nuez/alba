@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import { CARDS, COMUNIDADES } from '../data/spain';
-import { isDue, isMastered, openChunks, newCard, type Progress } from './progress';
+import { isDue, isMastered, newCard, type Progress } from './progress';
 
 export interface Session {
   queue: string[];
@@ -11,20 +11,27 @@ export interface Session {
   shown: Record<string, number>;
 }
 
+/** The deck, one comunidad at a time: big ones and single-province ones interleaved, so provinces come first. */
+export const DECK_ORDER = ['canarias', 'asturias', 'extremadura', 'cantabria', 'aragon', 'rioja', 'paisvasco', 'navarra', 'valenciana',
+  'madrid', 'cataluna', 'murcia', 'galicia', 'baleares', 'clm', 'ceuta', 'andalucia', 'melilla', 'cyl'];
+
+/** Every card in deck order: a comunidad's own card first, then its provinces. */
+const DECK: string[] = DECK_ORDER.flatMap((com) => {
+  const cards = CARDS.filter((c) => c.comunidad === com);
+  return [...cards.filter((c) => c.kind === 'comunidad'), ...cards.filter((c) => c.kind !== 'comunidad')].map((c) => c.id);
+});
+
 const state = (p: Progress, id: string) => p[id] ?? newCard();
 const between = (min: number, max: number, rnd: () => number) => min + Math.floor(rnd() * (max - min + 1));
 
-/** Due reviews, then cards on the ladder (lowest step first), then new cards of the open chunks (spec §5.4). */
-export function startSession(p: Progress, today: number, openAll: boolean, startedAt = Date.now(), size: number = CONFIG.sessionCards): Session {
-  const open = openChunks(p, openAll);
-  const due = CARDS.filter((c) => isDue(state(p, c.id), today)).sort((a, b) => state(p, a.id).due - state(p, b.id).due);
-  const ladder = CARDS.filter((c) => c.chunk <= open && state(p, c.id).seen && !isMastered(state(p, c.id)))
-    .sort((a, b) => state(p, a.id).step - state(p, b.id).step);
-  const fresh = CARDS.filter((c) => c.chunk <= open && !state(p, c.id).seen);
-  let queue = [...due, ...ladder, ...fresh].map((c) => c.id);
+/** Due reviews (soonest first), then the cards she doesn't know yet, in deck order. */
+export function startSession(p: Progress, today: number, startedAt = Date.now(), size: number = CONFIG.sessionCards): Session {
+  const due = DECK.filter((id) => isDue(state(p, id), today)).sort((a, b) => state(p, a).due - state(p, b).due);
+  const unknown = DECK.filter((id) => !isMastered(state(p, id)));
+  let queue = [...due, ...unknown];
   if (!queue.length) {
-    // everything open is mastered and nothing is due: review the soonest ones early
-    queue = CARDS.filter((c) => isMastered(state(p, c.id))).sort((a, b) => state(p, a.id).due - state(p, b.id).due).map((c) => c.id);
+    // she knows everything and nothing is due: review the soonest ones early
+    queue = DECK.slice().sort((a, b) => state(p, a).due - state(p, b).due);
   }
   return { queue: queue.slice(0, size), done: 0, startedAt, shown: {} };
 }
@@ -40,21 +47,21 @@ function insert(s: Session, id: string, at: number) {
   s.queue.splice(Math.min(at, s.queue.length), 0, id);
 }
 
-/** A wrong card comes back 3 to 5 cards later: it is the 3rd to 5th card from now. */
+/** A card she didn't know comes back 3 to 5 cards later: it is the 3rd to 5th card from now. */
 export function requeue(s: Session, id: string, rnd: () => number = Math.random): void {
   insert(s, id, between(CONFIG.requeueMin, CONFIG.requeueMax, rnd) - 1);
 }
 
-/** A card on the ladder answered right comes back later, so it can climb in one session (up to 3 times). */
+/** A card she knew once comes back later, so it can be known in one session (up to 4 showings). */
 export function again(s: Session, id: string, rnd: () => number = Math.random): void {
   if ((s.shown[id] ?? 0) >= CONFIG.maxShowsPerSession) return;
   insert(s, id, between(CONFIG.againMin, CONFIG.againMax, rnd));
 }
 
-/** Comunidades whose provinces are all at Pistas or beyond: ready for a "Lista" round (spec §5.3). */
+/** Comunidades with several provinces, each of them known at least once: ready for a spelling round. */
 export function listRoundsReady(p: Progress): string[] {
   return COMUNIDADES.filter((c) => c.provinces.length > 1 && c.provinces.every((code) => {
     const s = state(p, `p-${code}`);
-    return s.step >= 3 || isMastered(s);
+    return s.step >= 1 || isMastered(s);
   })).map((c) => c.id);
 }

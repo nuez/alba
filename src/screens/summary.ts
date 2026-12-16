@@ -5,7 +5,7 @@ import type { Screen } from '../app';
 import type { SessionResult } from './practice';
 
 /** End of a session: what moved, what's newly coloured on her map (spec §5.5). */
-export const summaryScreen: Screen = (root, app, r: SessionResult = { answered: 0, stepsUp: 0, mastered: [] }) => {
+export const summaryScreen: Screen = (root, app, r: SessionResult = { answered: 0, known: 0, mastered: [] }) => {
   const map = mapView();
   for (const c of CARDS) {
     if (c.kind !== 'province' || !app.state.progress[c.id]?.everMastered) continue;
@@ -17,7 +17,7 @@ export const summaryScreen: Screen = (root, app, r: SessionResult = { answered: 
     h('div', { class: 'panel' },
       h('div', { class: 'kicker' }, 'Sesión terminada'),
       h('div', { class: 'q-title' }, r.answered ? `${r.answered} tarjetas` : 'Hasta la próxima'),
-      h('p', { class: 'sub' }, `${r.stepsUp} pasos hacia arriba`),
+      h('p', { class: 'sub' }, `Te sabías ${r.known} de ${r.answered}`),
       r.mastered.length
         ? h('div', { class: 'new-mastered' }, h('div', { class: 'kicker' }, 'Nuevas en tu mapa'), h('p', {}, r.mastered.join(' · ')))
         : null,

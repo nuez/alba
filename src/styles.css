@@ -210,3 +210,13 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 .parents td { padding: 3px 12px 3px 0; font-size: 17px; }
 .confirm { margin-top: 12px; }
 .credit { font-size: 14px; color: var(--ink-soft); }
+
+/* ---------- flashcards: turn over, then grade yourself */
+.flip { width: 100%; margin-top: 14px; }
+.grade { display: flex; gap: 12px; margin-top: 16px; }
+.grade .big { flex: 1; padding-left: 10px; padding-right: 10px; font-size: 22px; }
+.grade .didnt { background: #fff; color: var(--wrong); box-shadow: inset 0 0 0 2px var(--wrong), 0 4px 0 #f1c3cb; }
+.grade .didnt:active { box-shadow: inset 0 0 0 2px var(--wrong), 0 1px 0 #f1c3cb; }
+.grade .knew { background: var(--right); box-shadow: 0 4px 0 #0f6b44; }
+.grade .knew:active { box-shadow: 0 1px 0 #0f6b44; }
+.slot b.accent { color: var(--wrong); }
