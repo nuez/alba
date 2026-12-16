@@ -22,7 +22,9 @@ const click = (el: Element | null) => (el as HTMLElement).click();
 
 describe('practice screen', () => {
   it('starts a new player on a Ver card for a single-province comunidad', () => {
+    vi.useFakeTimers();
     const { root, app } = start();
+    vi.advanceTimersByTime(400);
     const id = shownCard(root)!;
     expect(CARDS.filter((c) => c.chunk === 1).map((c) => c.id)).toContain(id);
     expect(root.querySelector('[data-q="ver"]')).toBeTruthy();

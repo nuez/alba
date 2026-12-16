@@ -2,7 +2,15 @@ import { h } from '../ui/dom';
 import { onLongPress } from '../ui/longpress';
 import { CONFIG } from '../config';
 import { myMap } from './myMap';
+import { dayNumber } from '../learn/day';
 import type { Screen } from '../app';
+
+/** Only a streak that is still alive: today, or yesterday and she can keep it going today. */
+function streakLine(streak: number, lastDay: number, today: number) {
+  if (streak <= 0 || lastDay < today - 1) return null;
+  if (streak === 1) return lastDay === today ? h('p', { class: 'streak' }, 'Hoy has practicado.') : null;
+  return h('p', { class: 'streak' }, `${streak} días seguidos practicando.`);
+}
 
 export const homeScreen: Screen = (root, app) => {
   const s = app.state;
@@ -20,7 +28,7 @@ export const homeScreen: Screen = (root, app) => {
       h('h1', { class: 'title' }, 'Mi mapa de España'),
       h('p', { class: 'count' }, h('strong', {}, `${done} de ${total}`), ' provincias pintadas'),
       h('div', { class: 'meter' }, h('div', { class: 'meter-fill', style: { width: `${(done / total) * 100}%` } })),
-      s.streak > 0 && h('p', { class: 'streak' }, s.streak === 1 ? 'Hoy has practicado.' : `${s.streak} días seguidos practicando.`),
+      streakLine(s.streak, s.lastDay, dayNumber(Date.now())),
       h('button', { class: 'big practice-btn', onclick: () => app.go('practice') }, done === 0 && !s.lastDay ? 'Empezar' : 'Practicar'),
       reto,
       !retoOpen && h('p', { class: 'note' }, `El reto se abre cuando tengas ${CONFIG.retoMinMastered} provincias pintadas.`),

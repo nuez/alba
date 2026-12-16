@@ -5,7 +5,7 @@ import { say } from '../audio/speech';
 import { CONFIG } from '../config';
 import { cardById, comunidadById, type Card, type Comunidad } from '../data/spain';
 import { TRICKS } from '../data/tricks';
-import { judge, missingAccents, type Verdict } from '../learn/match';
+import { judge, judgeDetail, missingAccents, type Verdict } from '../learn/match';
 import { answer, isMastered, newCard } from '../learn/progress';
 import { dayNumber } from '../learn/day';
 import { startSession, take, again, requeue, listRoundsReady } from '../learn/session';
@@ -84,7 +84,22 @@ export const practiceScreen: Screen = (root, app, params?: { rnd?: () => number 
   function show(...children: (Node | string | null | false)[]) {
     clear(panel);
     panel.append(...children.filter(Boolean) as (Node | string)[]);
+    renderedAt = Date.now();
   }
+  /** A button press that came too soon after the panel changed is the second half of a double tap. */
+  let renderedAt = 0;
+  const steady = (fn: () => void) => () => { if (Date.now() - renderedAt >= 350) fn(); };
+  /** Feedback goes where the keyboard was, so it's never pushed below the fold. */
+  function feedback(...children: (Node | string | null | false)[]) {
+    panel.querySelector('.keyboard')?.remove();
+    const nodes = children.filter(Boolean) as (Node | string)[];
+    panel.append(...nodes);
+    renderedAt = Date.now();
+    const last = panel.lastElementChild as HTMLElement | null;
+    last?.scrollIntoView?.({ block: 'nearest' });
+  }
+  /** The hint word by word, so a long name wraps between words. */
+  const hintEl = (text: string) => h('div', { class: 'hint' }, ...text.split('   ').map((w) => h('span', { class: 'hint-word' }, w)));
 
   // ---------- the flow
   function next() {
@@ -153,7 +168,7 @@ export const practiceScreen: Screen = (root, app, params?: { rnd?: () => number 
         h('p', { class: 'sub' }, subtitle(card)),
         card.kind === 'comunidad' && h('p', { class: 'list-names' }, card.shapes.map((c) => cardById(`p-${c}`).name).join(' · ')),
         trickBox(card.comunidad),
-        h('button', { class: 'big next', onclick: () => { record(card, true); next(); } }, 'Siguiente'),
+        h('button', { class: 'big next', onclick: steady(() => { record(card, true); next(); }) }, 'Siguiente'),
       );
       say([nameClip(card.id)]);
       return;
@@ -169,7 +184,12 @@ export const practiceScreen: Screen = (root, app, params?: { rnd?: () => number 
       onTap = (code) => {
         onTap = null;
         const ok = isRightTap(q, code);
-        if (!ok) { map.mark([code], 'wrong'); label(code, nameOf(code)); }
+        if (!ok) {
+          map.mark([code], 'wrong');
+          label(code, nameOf(code));
+          // on the whole map the right one may be far away or off screen: bring both into view
+          if (q.whole) map.zoomTo([code, ...card.shapes]);
+        }
         settle(card, ok ? 'right' : 'wrong', q);
       };
       return;
@@ -200,11 +220,12 @@ export const practiceScreen: Screen = (root, app, params?: { rnd?: () => number 
       if (sent || !said.trim()) return;
       sent = true;
       kb.el.classList.add('done');
-      settle(card, judge(said, card, s.settings.requireAccents), q, said);
+      const d = judgeDetail(said, card, s.settings.requireAccents);
+      settle(card, d.verdict, q, said, d.meant);
     });
     show(
       head(q.whole ? 'Repaso' : 'Escribe', card.kind === 'comunidad' ? '¿Qué comunidad es?' : '¿Qué provincia es?'),
-      q.hint && h('div', { class: 'hint' }, q.hint),
+      q.hint && hintEl(q.hint),
       typed,
       kb.el,
     );
@@ -233,7 +254,7 @@ export const practiceScreen: Screen = (root, app, params?: { rnd?: () => number 
   }
 
   /** After an answer: store it, show right or wrong, then move on. */
-  function settle(card: Card, v: Verdict, q: Question, said?: string) {
+  function settle(card: Card, v: Verdict, q: Question, said?: string, meant = card.name) {
     const correct = v !== 'wrong';
     const wasStep = record(card, correct);
     progressBar();
@@ -242,9 +263,9 @@ export const practiceScreen: Screen = (root, app, params?: { rnd?: () => number 
       map.mark(card.shapes, 'right');
       for (const code of card.shapes) if (card.kind !== 'comunidad') label(code, card.name);
       const note = v === 'accents' && said
-        ? h('p', { class: 'feedback accents' }, 'Bien, pero lleva tilde: ', withAccents(card.name, missingAccents(said, card.name)))
+        ? h('p', { class: 'feedback accents' }, 'Bien, pero lleva tilde: ', withAccents(meant, missingAccents(said, meant)))
         : h('p', { class: 'feedback right' }, q.type === 'tap' ? card.name : '¡Bien!');
-      panel.append(note);
+      feedback(note);
       say([nameClip(card.id)]);
       const follow = card.followUp && wasStep >= 2 && q.type !== 'ver' && rnd() < CONFIG.followUpChance;
       later(() => (follow ? askComunidad(card) : next()), v === 'accents' ? ACCENT_PAUSE : RIGHT_PAUSE);
@@ -252,10 +273,10 @@ export const practiceScreen: Screen = (root, app, params?: { rnd?: () => number 
     }
     map.mark(card.shapes, 'right');
     if (card.kind !== 'comunidad') for (const code of card.shapes) label(code, card.name);
-    panel.append(
+    feedback(
       h('div', { class: 'feedback wrong' }, h('span', {}, 'Es '), h('strong', {}, card.name), h('span', { class: 'sub' }, ` · ${subtitle(card)}`)),
       trickBox(card.comunidad),
-      h('button', { class: 'big next', onclick: next }, 'Vale'),
+      h('button', { class: 'big next', onclick: steady(next) }, 'Vale'),
     );
     say([nameClip(card.id)]);
   }
@@ -271,11 +292,11 @@ export const practiceScreen: Screen = (root, app, params?: { rnd?: () => number 
       map.zoomTo(com.provinces);
       for (const code of com.provinces) map.fill(code, `${com.color}66`);
       if (ok) {
-        panel.append(h('p', { class: 'feedback right' }, `¡Eso es! ${com.name}`));
+        feedback(h('p', { class: 'feedback right' }, `¡Eso es! ${com.name}`));
         say([nameClip(comunidadCardId(com))]);
         later(next, RIGHT_PAUSE);
       } else {
-        panel.append(h('div', { class: 'feedback wrong' }, h('span', {}, 'Es de '), h('strong', {}, com.name)), h('button', { class: 'big next', onclick: next }, 'Vale'));
+        feedback(h('div', { class: 'feedback wrong' }, h('span', {}, 'Es de '), h('strong', {}, com.name)), h('button', { class: 'big next', onclick: steady(next) }, 'Vale'));
         say([nameClip(comunidadCardId(com))]);
       }
     };
@@ -347,7 +368,7 @@ export const practiceScreen: Screen = (root, app, params?: { rnd?: () => number 
         app.update((st) => { st.listRounds[com.id] = (st.listRounds[com.id] ?? 0) + 1; });
         kb.el.remove();
         typed.remove();
-        panel.append(h('p', { class: 'feedback right' }, '¡Lista completa!'), h('button', { class: 'big next', onclick: next }, 'Siguiente'));
+        feedback(h('p', { class: 'feedback right' }, '¡Lista completa!'), h('button', { class: 'big next', onclick: steady(next) }, 'Siguiente'));
       }
     });
     drawChips();

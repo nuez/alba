@@ -39,7 +39,8 @@ export function mapView(): MapView {
     const p = svgEl('path', { d: s.d, 'data-code': code, class: code === 'GI' ? 'prov gib' : 'prov' });
     paths.set(code, p);
     provinces.append(p);
-    if (s.small) halos.append(svgEl('circle', { cx: s.cx, cy: s.cy, r: VIEWBOX[2] * 0.022, 'data-code': code, class: 'halo' }));
+    // a bigger tap area for Ceuta and Melilla; none for Gibraltar, whose halo would cover Cádiz
+    if (s.small && code !== 'GI') halos.append(svgEl('circle', { cx: s.cx, cy: s.cy, r: VIEWBOX[2] * 0.022, 'data-code': code, class: 'halo' }));
   }
   const outlines = new Map<string, SVGPathElement>();
   for (const [id, s] of Object.entries(REGION_SHAPES)) {
@@ -47,7 +48,8 @@ export function mapView(): MapView {
     outlines.set(id, p);
     regions.append(p);
   }
-  el.append(svgEl('path', { d: CANARIAS_BORDER, class: 'inset' }), provinces, regions, halos, labels);
+  // halos under the provinces: a real shape always wins, a halo only catches taps on the sea
+  el.append(svgEl('path', { d: CANARIAS_BORDER, class: 'inset' }), halos, provinces, regions, labels);
 
   let view: Box = [...VIEWBOX];
   const setView = (b: Box) => { view = b; el.setAttribute('viewBox', b.map((n) => Math.round(n * 10) / 10).join(' ')); sizeLabels(); };

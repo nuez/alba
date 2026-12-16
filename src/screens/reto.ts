@@ -21,6 +21,8 @@ export const retoScreen: Screen = (root, app) => {
 
   let score = 0;
   let last = '';
+  let answered = false;
+  let wait: ReturnType<typeof setTimeout> | undefined;
   const ends = Date.now() + CONFIG.retoSeconds * 1000;
   let over = false;
   const tick = setInterval(() => {
@@ -36,6 +38,7 @@ export const retoScreen: Screen = (root, app) => {
     let card: Card;
     do card = pool[Math.floor(Math.random() * pool.length)]; while (pool.length > 1 && card.id === last);
     last = card.id;
+    answered = false;
     map.clearMarks();
     map.setPanZoom(false);
     clear(panel);
@@ -46,6 +49,7 @@ export const retoScreen: Screen = (root, app) => {
       const options = shuffle([card.name, ...distractors(card, 3)]);
       panel.append(h('div', { class: 'q-title' }, card.kind === 'comunidad' ? '¿Qué comunidad es?' : '¿Qué provincia es?'),
         h('div', { class: 'options' }, ...options.map((o) => h('button', { class: 'option', onclick: (e: Event) => {
+          if (answered) return;
           const ok = o === card.name;
           (e.currentTarget as HTMLElement).classList.add(ok ? 'right' : 'wrong');
           done(ok);
@@ -64,16 +68,20 @@ export const retoScreen: Screen = (root, app) => {
       });
     }
   }
+  /** Only the first answer to a question counts. */
   function done(ok: boolean) {
-    if (over) return;
+    if (over || answered) return;
+    answered = true;
     if (ok) score++;
     showScore();
-    setTimeout(nextQ, ok ? 350 : 900);
+    clearTimeout(wait);
+    wait = setTimeout(nextQ, ok ? 350 : 900);
   }
   function end() {
     if (over) return;
     over = true;
     clearInterval(tick);
+    clearTimeout(wait);
     const best = app.state.retoBest;
     if (score > best) app.update((s) => { s.retoBest = score; });
     clear(panel);
@@ -88,5 +96,5 @@ export const retoScreen: Screen = (root, app) => {
   showScore();
   if (!pool.length) { app.go('home'); return; }
   nextQ();
-  return () => { over = true; clearInterval(tick); };
+  return () => { over = true; clearInterval(tick); clearTimeout(wait); };
 };

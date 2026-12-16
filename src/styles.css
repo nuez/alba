@@ -135,7 +135,8 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 .option.right { background: #c9f2dc; border-color: var(--right); box-shadow: 0 3px 0 var(--right); }
 .option.wrong { background: #fbd3d9; border-color: var(--wrong); box-shadow: 0 3px 0 var(--wrong); }
 
-.hint { font-family: var(--display); font-size: 32px; font-weight: 700; letter-spacing: .04em; white-space: pre; color: var(--ink-soft); }
+.hint { font-family: var(--display); font-size: 30px; font-weight: 700; letter-spacing: .04em; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 0 .9em; }
+.hint-word { white-space: pre; }
 .typed {
   min-height: 60px; padding: 8px 14px; border-bottom: 3px solid var(--ink);
   font-family: var(--display); font-weight: 700; font-size: 36px; display: flex; align-items: center;
