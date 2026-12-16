@@ -9,6 +9,7 @@
     "preview": "vite preview --host",
     "test": "vitest run",
     "map": "node scripts/build-map.mjs",
+    "phrases": "vite-node scripts/gen-phrases.ts",
     "audio": "node scripts/gen-audio.mjs",
     "deploy": "sh scripts/deploy.sh"
   },
