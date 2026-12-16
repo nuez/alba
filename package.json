@@ -1,0 +1,29 @@
+{
+  "name": "alba-provincias",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "map": "node scripts/build-map.mjs",
+    "audio": "node scripts/gen-audio.mjs",
+    "deploy": "sh scripts/deploy.sh"
+  },
+  "devDependencies": {
+    "d3-composite-projections": "^2.0.0",
+    "d3-geo": "^3.1.2",
+    "es-atlas": "^0.6.0",
+    "happy-dom": "^21.0.4",
+    "topojson-client": "^3.1.0",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vite-plugin-pwa": "^0.21.2",
+    "vitest": "^2.1.9"
+  },
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.1"
+  }
+}
