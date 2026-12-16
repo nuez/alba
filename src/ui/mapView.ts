@@ -51,7 +51,7 @@ export function mapView(): MapView {
 
   let view: Box = [...VIEWBOX];
   const setView = (b: Box) => { view = b; el.setAttribute('viewBox', b.map((n) => Math.round(n * 10) / 10).join(' ')); sizeLabels(); };
-  const fontSize = () => Math.max(view[2] * 0.035, 3);
+  const fontSize = () => Math.max(view[2] * 0.03, 3);
   const sizeLabels = () => labels.querySelectorAll('text').forEach((t) => {
     t.setAttribute('font-size', String(fontSize()));
     t.setAttribute('stroke-width', String(fontSize() * 0.25));
@@ -165,10 +165,14 @@ export function mapView(): MapView {
         if (!bs.length) return;
         const x0 = Math.min(...bs.map((b) => b[0])), y0 = Math.min(...bs.map((b) => b[1]));
         const x1 = Math.max(...bs.map((b) => b[2])), y1 = Math.max(...bs.map((b) => b[3]));
-        // never closer than a fifth of Spain: a tiny province alone needs its neighbours for context
-        const w = Math.max(x1 - x0, VIEWBOX[2] * 0.2), h = Math.max(y1 - y0, VIEWBOX[3] * 0.2);
+        // never closer than ~40 % of Spain: a province alone needs its neighbours for context
+        const w = Math.max(x1 - x0, VIEWBOX[2] * 0.4), h = Math.max(y1 - y0, VIEWBOX[3] * 0.4);
         const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
         to = [cx - (w / 2) * (1 + MARGIN * 2), cy - (h / 2) * (1 + MARGIN * 2), w * (1 + MARGIN * 2), h * (1 + MARGIN * 2)];
+        // stay over Spain: no half screen of empty sea above Asturias
+        const [vx, vy, vw, vh] = VIEWBOX;
+        to[0] = Math.min(Math.max(to[0], vx), vx + vw - to[2]);
+        to[1] = Math.min(Math.max(to[1], vy), vy + vh - to[3]);
       }
       if (animate && typeof requestAnimationFrame === 'function') animateTo(to);
       else { anim++; setView(to); }

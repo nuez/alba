@@ -139,7 +139,8 @@ export const practiceScreen: Screen = (root, app, params?: { rnd?: () => number 
     const card = q.card;
     const com = comunidadById(card.comunidad);
     const whole = (q.type === 'tap' || q.type === 'type') && q.whole;
-    resetMap(com, !whole);
+    // no tint when she has to find it: for a one-province comunidad the tint would be the answer
+    resetMap(com, !whole && q.type !== 'tap');
     map.zoomTo(whole ? 'spain' : com.provinces);
     const head = (kicker: string, title: Node | string) =>
       h('div', { class: 'q-head', 'data-card': card.id, 'data-q': q.type }, h('div', { class: 'kicker' }, kicker), h('div', { class: 'q-title' }, title));

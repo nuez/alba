@@ -50,9 +50,9 @@ describe('requeue and again', () => {
   it('brings a wrong card back 3 to 5 cards later', () => {
     const s = { queue: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], done: 0, startedAt: 0, shown: {} };
     requeue(s, 'x', zero);
-    expect(s.queue.indexOf('x')).toBe(3);
+    expect(s.queue.indexOf('x')).toBe(2);
     requeue(s, 'y', () => 0.99);
-    expect(s.queue.indexOf('y')).toBe(5);
+    expect(s.queue.indexOf('y')).toBe(4);
   });
   it('appends when the queue is short', () => {
     const s = { queue: ['a'], done: 0, startedAt: 0, shown: {} };

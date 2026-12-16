@@ -69,7 +69,7 @@ describe('mapView', () => {
       expect(b[2]).toBeLessThanOrEqual(x + w);
       expect(b[3]).toBeLessThanOrEqual(y + h);
     }
-    expect(w).toBeLessThan(300);
+    expect(w).toBeLessThan(691 * 0.6);
   });
   it('fills, marks and labels a province', () => {
     const m = mapView();

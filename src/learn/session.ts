@@ -40,9 +40,9 @@ function insert(s: Session, id: string, at: number) {
   s.queue.splice(Math.min(at, s.queue.length), 0, id);
 }
 
-/** A wrong card comes back 3 to 5 cards later. */
+/** A wrong card comes back 3 to 5 cards later: it is the 3rd to 5th card from now. */
 export function requeue(s: Session, id: string, rnd: () => number = Math.random): void {
-  insert(s, id, between(CONFIG.requeueMin, CONFIG.requeueMax, rnd));
+  insert(s, id, between(CONFIG.requeueMin, CONFIG.requeueMax, rnd) - 1);
 }
 
 /** A card on the ladder answered right comes back later, so it can climb in one session (up to 3 times). */

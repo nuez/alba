@@ -9,7 +9,7 @@ export interface Comunidad {
   /** The name she types. */
   name: string;
   alts: string[];
-  /** Fill colour on her map once mastered. */
+  /** Felt-tip colour on her map once mastered; neighbours differ. */
   color: string;
   /** es-atlas region id: the key in REGION_SHAPES. */
   regionShape: string;
@@ -41,25 +41,25 @@ const C = (id: string, name: string, alts: string[], color: string, regionShape:
   ({ id, name, alts, color, regionShape, provinces, chunk });
 
 export const COMUNIDADES: Comunidad[] = [
-  C('asturias', 'Asturias', ['Principado de Asturias'], '#7fa7c9', '03', ['33'], 1),
-  C('cantabria', 'Cantabria', [], '#e7a977', '06', ['39'], 1),
-  C('rioja', 'La Rioja', [], '#b88cc4', '17', ['26'], 1),
-  C('navarra', 'Navarra', ['Comunidad Foral de Navarra', 'Nafarroa'], '#e2c25c', '15', ['31'], 1),
-  C('madrid', 'Madrid', ['Comunidad de Madrid'], '#d9776b', '13', ['28'], 1),
-  C('murcia', 'Murcia', ['Región de Murcia'], '#9cc28a', '14', ['30'], 1),
-  C('baleares', 'Islas Baleares', ['Baleares', 'Illes Balears'], '#6fc0b8', '04', ['07'], 1),
-  C('ceuta', 'Ceuta', ['Ciudad Autónoma de Ceuta'], '#c47a9b', '18', ['51'], 2),
-  C('melilla', 'Melilla', ['Ciudad Autónoma de Melilla'], '#8a9fd6', '19', ['52'], 2),
-  C('canarias', 'Canarias', ['Islas Canarias'], '#efb45a', '05', ['38', '35'], 3),
-  C('extremadura', 'Extremadura', [], '#a3b86a', '11', ['10', '06'], 3),
-  C('aragon', 'Aragón', [], '#d98f6b', '02', ['22', '50', '44'], 4),
-  C('paisvasco', 'País Vasco', ['Euskadi'], '#77b08f', '16', ['48', '20', '01'], 4),
-  C('valenciana', 'Comunidad Valenciana', ['Comunitat Valenciana'], '#e48c8c', '10', ['12', '46', '03'], 4),
-  C('galicia', 'Galicia', [], '#6d9fb8', '12', ['15', '27', '36', '32'], 5),
-  C('cataluna', 'Cataluña', ['Catalunya'], '#e3a6b6', '09', ['17', '25', '08', '43'], 5),
-  C('clm', 'Castilla-La Mancha', [], '#d4b26a', '08', ['02', '16', '45', '19', '13'], 6),
-  C('andalucia', 'Andalucía', [], '#87b46b', '01', ['21', '41', '14', '23', '11', '29', '18', '04'], 7),
-  C('cyl', 'Castilla y León', [], '#c98e5e', '07', ['24', '34', '09', '49', '47', '42', '37', '05', '40'], 8),
+  C('asturias', 'Asturias', ['Principado de Asturias'], '#5b8def', '03', ['33'], 1),
+  C('cantabria', 'Cantabria', [], '#f4a23c', '06', ['39'], 1),
+  C('rioja', 'La Rioja', [], '#ec7fb6', '17', ['26'], 1),
+  C('navarra', 'Navarra', ['Comunidad Foral de Navarra', 'Nafarroa'], '#9b6ad6', '15', ['31'], 1),
+  C('madrid', 'Madrid', ['Comunidad de Madrid'], '#ff5c8a', '13', ['28'], 1),
+  C('murcia', 'Murcia', ['Región de Murcia'], '#e86a92', '14', ['30'], 1),
+  C('baleares', 'Islas Baleares', ['Baleares', 'Illes Balears'], '#29b6c6', '04', ['07'], 1),
+  C('ceuta', 'Ceuta', ['Ciudad Autónoma de Ceuta'], '#9c7be0', '18', ['51'], 2),
+  C('melilla', 'Melilla', ['Ciudad Autónoma de Melilla'], '#5f8ff0', '19', ['52'], 2),
+  C('canarias', 'Canarias', ['Islas Canarias'], '#ffb03b', '05', ['38', '35'], 3),
+  C('extremadura', 'Extremadura', [], '#6cc1e0', '11', ['10', '06'], 3),
+  C('aragon', 'Aragón', [], '#4cc38a', '02', ['22', '50', '44'], 4),
+  C('paisvasco', 'País Vasco', ['Euskadi'], '#e2556b', '16', ['48', '20', '01'], 4),
+  C('valenciana', 'Comunidad Valenciana', ['Comunitat Valenciana'], '#ff8a5b', '10', ['12', '46', '03'], 4),
+  C('galicia', 'Galicia', [], '#2bb3a3', '12', ['15', '27', '36', '32'], 5),
+  C('cataluna', 'Cataluña', ['Catalunya'], '#f2b134', '09', ['17', '25', '08', '43'], 5),
+  C('clm', 'Castilla-La Mancha', [], '#b98ce0', '08', ['02', '16', '45', '19', '13'], 6),
+  C('andalucia', 'Andalucía', [], '#3dbb7e', '01', ['21', '41', '14', '23', '11', '29', '18', '04'], 7),
+  C('cyl', 'Castilla y León', [], '#d9a441', '07', ['24', '34', '09', '49', '47', '42', '37', '05', '40'], 8),
 ];
 
 const P = (code: string, name: string, comunidad: string, alts: string[] = []): Province => ({ code, name, alts, comunidad });
