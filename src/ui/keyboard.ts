@@ -11,6 +11,8 @@ const ROWS = [
 ];
 const ACCENTED: Record<string, string> = { A: 'Á', E: 'É', I: 'Í', O: 'Ó', U: 'Ú' };
 const FACE: Record<string, string> = { back: '⌫', space: 'espacio', enter: '✓' };
+const UNACCENTED: Record<string, string> = { Á: 'A', É: 'E', Í: 'I', Ó: 'O', Ú: 'U' };
+const NAMED: Record<string, string> = { Backspace: 'back', Enter: 'enter', ' ': 'space', '-': '-', '´': '´' };
 
 export function keyboard(onChange: (text: string) => void, onEnter: () => void): Keyboard {
   let text = '';
@@ -39,6 +41,23 @@ export function keyboard(onChange: (text: string) => void, onEnter: () => void):
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(k); });
     return b;
   }))));
+
+  /** A real keyboard types too, while this one is on the page and she isn't writing in a text box. */
+  let attached = false;
+  function onKey(e: KeyboardEvent) {
+    if (!el.isConnected) { if (attached) document.removeEventListener('keydown', onKey); return; }
+    attached = true;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target as HTMLElement | null;
+    if (t && t.closest?.('input, textarea, select, [contenteditable]')) return;
+    const up = e.key.length === 1 ? e.key.toUpperCase() : '';
+    if (NAMED[e.key]) press(NAMED[e.key]);
+    else if (UNACCENTED[up]) { accent = true; press(UNACCENTED[up]); }
+    else if (/^[A-ZÑ]$/.test(up)) press(up);
+    else return;
+    e.preventDefault();
+  }
+  document.addEventListener('keydown', onKey);
 
   return {
     el,

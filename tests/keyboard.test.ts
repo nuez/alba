@@ -47,3 +47,49 @@ describe('keyboard', () => {
     expect(kb.value()).toBe('');
   });
 });
+
+describe('typing on a real keyboard', () => {
+  const type = (...keys: string[]) => { for (const key of keys) document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); };
+  function mounted(onEnter = () => {}) {
+    const kb = keyboard(() => {}, onEnter);
+    document.body.append(kb.el);
+    return kb;
+  }
+  it('types letters, spaces and hyphens, capitalising each word', () => {
+    const kb = mounted();
+    type('l', 'a', 's', ' ', 'p', 'a', 'l', 'm', 'a', 's');
+    expect(kb.value()).toBe('Las Palmas');
+    kb.el.remove();
+  });
+  it('takes accented letters and ñ as typed, and Backspace', () => {
+    const kb = mounted();
+    type('j', 'a', 'e', 'Backspace', 'é', 'n');
+    expect(kb.value()).toBe('Jaén');
+    kb.clear();
+    type('A', ' ', 'c', 'o', 'r', 'u', 'ñ', 'a');
+    expect(kb.value()).toBe('A Coruña');
+    kb.el.remove();
+  });
+  it('sends with Enter', () => {
+    let sent = 0;
+    const kb = mounted(() => { sent++; });
+    type('Enter');
+    expect(sent).toBe(1);
+    kb.el.remove();
+  });
+  it('stops listening once the keyboard is off the page', () => {
+    const kb = mounted();
+    kb.el.remove();
+    type('x');
+    expect(kb.value()).toBe('');
+  });
+  it('leaves keys alone while she writes in a text box', () => {
+    const kb = mounted();
+    const area = document.createElement('textarea');
+    document.body.append(area);
+    area.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true }));
+    expect(kb.value()).toBe('');
+    area.remove();
+    kb.el.remove();
+  });
+});
